@@ -1,0 +1,8 @@
+cohort,stage,cut,predicted,correct,f1
+Ambiguous,postcode,1.0,374,319,0.8529411764705882
+Ambiguous,address,1.03,372,313,0.839142091152815
+Name differs,postcode,0.92,559,461,0.4419942473633749
+Name differs,address,0.97,552,461,0.4434824434824435
+Name differs,words,1.11,539,463,0.4482090997095837
+Name differs,first,1.15,535,460,0.44616876818622697
+Name differs,aliases,1.11,539,463,0.4482090997095837
