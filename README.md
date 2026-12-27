@@ -182,6 +182,33 @@ For 34, two companies shared that cleaned name. The recorded company also passed
 For the remaining six, the recorded company had a different cleaned name.
 These are disagreements with the register. The fields alone cannot establish whether a number is stale.
 
+### Hard cases on A (development only)
+
+Of 14,585 A records with an active target, 1,022 had a shared or different cleaned
+name. **Different** means the charity and its recorded company have different names.
+**Shared** means their names agree but at least two active companies have that name.
+Different takes precedence so each record counts once. Both names must be present.
+
+| Cases | Records | Method | Correct / predicted pairs | Precision | Recall | F1 |
+|---|---:|---|---:|---:|---:|---:|
+| All hard cases | 1,022 | Exact cleaned name | 368 / 800 | 46.00% | 36.01% | 0.4040 |
+| All hard cases | 1,022 | Splink | 311 / 371 | 83.83% | 30.43% | 0.4465 |
+| Shared | 368 | Exact cleaned name | 368 / 767 | 47.98% | 100.00% | 0.6485 |
+| Shared | 368 | Splink | 309 / 356 | 86.80% | 83.97% | 0.8536 |
+| Different | 654 | Exact cleaned name | 0 / 33 | 0.00% | 0.00% | 0.0000 |
+| Different | 654 | Splink | 2 / 15 | 13.33% | 0.31% | 0.0060 |
+
+Splink's advantage was filtering ambiguous matches. On shared names it cut false
+pairs from 399 to 47, losing 59 correct pairs. Exact matching returns every company
+with that name, which guarantees full recall in this group. For different names,
+exact matching cannot recover the recorded company and Splink found only two.
+
+This compares all accepted pairs from the original two-block model at 0.50 with
+exact name across the full active register. The answer key defines the groups
+for evaluation only. A was also used for training and threshold selection.
+Reproduce [these scores](results/registers/A_hard.csv) from the prepared files
+with `PYTHONPATH=src python -m rlink_registers.hard_cases`.
+
 ### Adding an exact-name block on A
 
 After seeing the original results, I added an alternative that also admits exact cleaned
