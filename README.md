@@ -121,9 +121,10 @@ share a company, and both halves search the same companies.
    Missing comparisons contribute no evidence. A review of A showed some unrelated
    trading and registered names, so I did not add organisation-specific aliases.
 4. Choose the threshold with the highest top-match F1 on A (0.50). Commit
-   `240e55d` freezes the model and threshold before the original test. **B was evaluated twice.**
+   `240e55d` freezes the model and threshold before the original test. **B was evaluated three times.**
    The first run saved aggregates. A replay of the unchanged model recovered the errors
-   and reproduced both counts at 0.50. The original threshold sweep is unchanged.
+   and reproduced both counts at 0.50. The third run tested the frozen group rules below.
+   The original threshold sweep is unchanged.
    Pair counts every accepted candidate.
    Top keeps the highest score per record, breaking ties by company number.
 
@@ -216,7 +217,83 @@ names across postcodes, including missing postcodes. On A this added 2,441 candi
 and recovered 1,990 true links before scoring. Blocking recall rose from **80.15% to
 92.91%**. After refitting on A, top-match recall at 0.50 rose from 76.44% to 87.62%,
 while precision fell from 99.41% to 96.95%. These are [development results](results/registers/A_name.csv).
-The revised model has not been scored on B. A later register release can test it over time.
+The third evaluation below includes this model at 0.50.
+
+### Matching by observable name counts
+
+**On B, the final rules recovered 446 links where no company had the exact
+cleaned name.** For ambiguous names they found 49 more correct links than the
+cascade, at the cost of 45 wrong suggestions. For automatic acceptance the cascade
+was more precise. For a review queue the extra coverage may be worth the cost.
+
+[Group definitions](src/rlink_registers/groups.py) count exact cleaned names in
+the full active register before joining the answer key. Easy means one company,
+Ambiguous means two or more, and Name differs means none (including missing names).
+Unlike the earlier retrospective error groups, these include every labelled charity,
+even when its recorded company is absent. Each method proposes at most one company.
+Recall includes abstentions. A dash means precision is undefined because there were no proposals.
+
+The cascade takes a unique exact name and postcode match, then a unique exact name,
+then abstains. Splink uses the three blocks above and its A-selected 0.50 threshold.
+The final rules reuse those candidates and replace the probability ranking on hard cases.
+Their scores are weighted similarities and can exceed one.
+
+#### Development on A
+
+| Group | Method | Correct / proposed | Precision | Recall | F1 |
+|---|---|---:|---:|---:|---:|
+| Easy (13,692) | Cascade | 13,563 / 13,692 | 99.06% | 99.06% | 99.06% |
+| Easy (13,692) | Splink + name block | 13,563 / 13,692 | 99.06% | 99.06% | 99.06% |
+| Easy (13,692) | Final rules | 13,563 / 13,692 | 99.06% | 99.06% | 99.06% |
+| Ambiguous (374) | Cascade | 256 / 257 | 99.61% | 68.45% | 81.14% |
+| Ambiguous (374) | Splink + name block | 78 / 374 | 20.86% | 20.86% | 20.86% |
+| Ambiguous (374) | Final rules | 319 / 374 | 85.29% | 85.29% | 85.29% |
+| Name differs (1,527) | Cascade | 0 / 0 | ? | 0.00% | 0.00% |
+| Name differs (1,527) | Splink + name block | 21 / 26 | 80.77% | 1.38% | 2.70% |
+| Name differs (1,527) | Final rules | 463 / 539 | 85.90% | 30.32% | 44.82% |
+
+- **Easy.** Keep the sole exact name match. All three methods agreed on the counts.
+- **Ambiguous.** Keep exact names, prefer the same postcode and break ties by the
+  smallest company number. This also chooses a company if no postcode agrees.
+  The tie-break is arbitrary. Splink often ranked postcode disagreements higher.
+  Prioritising postcode raised F1 from 20.86% to 85.29%. Adding first-line address
+  similarity reduced it to 83.91%, so the final score uses name similarity plus
+  0.15 for postcode agreement, with a minimum of 1.00.
+- **Name differs.** Keep candidates with the same first word or Jaro-Winkler name
+  similarity of at least 0.65. Name similarity plus 0.15 for postcode agreement
+  gave 44.20% F1. Adding 0.08 times first-line address similarity gave 44.35%.
+  Adding 0.25 times the Dice overlap of distinct name words gave 44.82%.
+  The minimum score is 1.11. A first-word bonus reduced F1 to 44.62% and expanding
+  abbreviations left it unchanged. Neither was retained. I stopped there without
+  adding town or second address lines.
+
+[Trial log](results/registers/A_trials.csv) and [A metrics](results/registers/A_groups.csv).
+For each variant I maximised group F1 over 0.65 to 1.54 in steps of 0.01,
+preferring the higher threshold on ties. Commit `1a95a3b` froze the rules and
+[thresholds](results/registers/group_policy.json) before the final run.
+
+#### Final comparison on B (27 December 2026 extracts)
+
+**B was evaluated three times.** This was one run of the frozen group comparison
+after the original evaluation and its audit replay. Earlier B errors had informed
+the project, so these results have weaker independence than a new monthly release.
+
+| Group | Method | Correct / proposed | Precision | Recall | F1 |
+|---|---|---:|---:|---:|---:|
+| Easy (13,754) | Cascade | 13,612 / 13,754 | 98.97% | 98.97% | 98.97% |
+| Easy (13,754) | Splink + name block | 13,612 / 13,754 | 98.97% | 98.97% | 98.97% |
+| Easy (13,754) | Final rules | 13,612 / 13,754 | 98.97% | 98.97% | 98.97% |
+| Ambiguous (308) | Cascade | 214 / 214 | 100.00% | 69.48% | 81.99% |
+| Ambiguous (308) | Splink + name block | 55 / 308 | 17.86% | 17.86% | 17.86% |
+| Ambiguous (308) | Final rules | 263 / 308 | 85.39% | 85.39% | 85.39% |
+| Name differs (1,491) | Cascade | 0 / 0 | ? | 0.00% | 0.00% |
+| Name differs (1,491) | Splink + name block | 11 / 12 | 91.67% | 0.74% | 1.46% |
+| Name differs (1,491) | Final rules | 446 / 508 | 87.80% | 29.91% | 44.62% |
+
+[Full B metrics](results/registers/B_groups.csv). The main remaining weakness is
+recall when names differ. The final rules missed 1,045 of 1,491 records in this
+group. They still require a geographical block, and some recorded companies
+are outside the active register.
 
 ### Reproduce
 
@@ -237,6 +314,9 @@ python -m rlink_registers.pipeline B
 python -m rlink_registers.audit
 # Separate development files, leaving the frozen results intact
 python -m rlink_registers.pipeline A --name-block
+# Development selects the rules. B reads the saved thresholds.
+python -m rlink_registers.groups A
+python -m rlink_registers.groups B
 ```
 
 [Development metrics](results/registers/A.csv) and [held-out metrics](results/registers/B.csv)
