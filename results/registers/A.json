@@ -1,0 +1,9 @@
+{
+  "records": 15593,
+  "active_targets": 14585,
+  "candidates": 9608411,
+  "blocked_true": 12498,
+  "blocking_recall": 0.8015134996472776,
+  "conditional_blocking_recall": 0.8569077819677751,
+  "cut": 0.5
+}
