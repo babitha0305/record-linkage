@@ -1,0 +1,21 @@
+match_probability,first_name_l,surname_l,dob_l,birth_place_l,first_name_r,surname_r,dob_r,birth_place_r
+0.8587140667631051,isidor,gunsberg,1854-11-01,,isidore,gunsberg,,pest
+0.7410512118770184,violet,rutland,1856-03-07,london,duchess,,1856-03-07,lambeth
+0.10814995140541894,eddy,field,,,edgar,field,1854-07-29,wallingford
+0.6208854931250397,william,denning,1848-11-25,bath and north east somerset,william,denning,,
+0.8923984534371674,chad,conde,,wales,chsrles,conde,1859-01-01,wales
+0.013311616771501257,w.,macdonald,,united kingdom,william,macdonald,,
+0.0025831618406003936,noël,paton,,fife,joseph,paton,1821-12-13,dunfermline
+0.715166596005515,edward,reynolds,,,edward,reynolds,1599-11-01,southampton
+0.5886558997071113,ian,egginton,1861-01-01,dudley,john,egginton,,dudley
+0.05886755928538221,maria,guillemard,1857-01-01,ireland,mary,guillemard,,dublin
+0.8527392644651532,john,simms,1854-11-23,ards and north down,john,simms,1864-11-23,newtownards
+0.019285394331072545,rose,thomas,1853-12-11,hampstead,rosa,thomas,,camden
+0.6453561958083955,david,thomson,1831-10-15,glasgow,david,thompson,1881-10-16,glasgow
+0.43727130069142944,william,thomas,1838-12-04,westminster,william,thom,1830-12-04,london
+0.8915870137889623,mary,louisa,1839-05-29,rotterdam,mary,molesworth,1839-05-29,rotterdam
+0.6715491156596102,georgianna,keate,,,georgiana,keate,,stockport
+0.35162547604744254,percy,heawood,,newport,percival,heawood,1861-09-08,telford and wrekin
+0.024104471563816305,charles,morrow,1814-02-22,kirklees,charles,murray,,kirklees
+0.2904193416727515,james,wolfe-murray,,ireland,james,wolfe-murray,1823-03-13,ireland | united kingdom
+0.005653781276988339,haldane,macfall,1860-11-01,,chambers,macfall,,stratford-on-avon

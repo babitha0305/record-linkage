@@ -1,0 +1,19 @@
+{
+  "records": 50578,
+  "real_people": 5156,
+  "true_pairs": 303961,
+  "all_possible_pairs": 1279041753,
+  "raw": {
+    "candidate_pairs": 1171976,
+    "blocking_recall": 0.8050309085705074,
+    "reduction_ratio": 0.9990837077857301,
+    "people_found": 8122
+  },
+  "cleaned": {
+    "candidate_pairs": 1061638,
+    "blocking_recall": 0.8124298840969729,
+    "reduction_ratio": 0.9991699739296939,
+    "people_found": 8953,
+    "true_pairs_scored_below_threshold": 47425
+  }
+}
