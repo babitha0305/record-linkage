@@ -23,3 +23,26 @@ def test_postcode(db):
 
 def test_blanks_do_not_match(db):
     assert db.execute("SELECT pc('  '), clean_name('...')").fetchone() == (None, None)
+
+
+def test_expanded_block_keeps_frozen_test_separate():
+    from rlink_registers.pipeline import run
+
+    with pytest.raises(ValueError, match="development-only"):
+        run("B", name_block=True)
+
+
+def test_name_block_recovers_missing_postcode_without_duplicates():
+    import duckdb
+    from rlink_registers.pipeline import fit
+
+    with duckdb.connect() as conn:
+        conn.execute("""
+            CREATE TABLE charities AS SELECT 1 unique_id, 'oak' nm, 'oak' firstword,
+                'AB1' prefix3, 'AB123' postcode, 'road' addr;
+            CREATE TABLE companies AS SELECT * FROM charities UNION ALL
+                SELECT 2, 'oak', 'oak', NULL, NULL, 'road';
+            CREATE TABLE labels AS SELECT 1 unique_id, 2 target;
+        """)
+        assert fit(conn)["prior"] == 0
+        assert fit(conn, name_block=True)["prior"] == .5

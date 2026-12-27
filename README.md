@@ -67,8 +67,11 @@ What this shows:
 
 ## Limits
 
+The historical-figures benchmark uses one dataset for development and evaluation.
+The [register project](#linking-charities-to-companies-house) below has a separate held-out test.
+
 - **The noise is synthetic.** Real errors are less regular than injected ones.
-- **The cleaning rules were designed by reading this dataset's errors.** There is no separate test set, so
+- **The cleaning rules were designed by reading this dataset's errors.** For this benchmark,
   the cleaned-data figures are likely optimistic for any other dataset. The nickname list is short and was
   written by hand.
 - **The blocking rules were chosen by counting recall against the answer key**, so the 81% is a design
@@ -82,8 +85,8 @@ What this shows:
 
 ## Tests
 
-`PYTHONPATH=src pytest -q` (6 tests: date validation including dates before 1677, title and nickname
-cleaning, exact-match baseline, scoring and truth labelling). CI runs the tests and the full pipeline.
+`PYTHONPATH=src pytest -q` (including date validation including dates before 1677, title and nickname
+cleaning, exact-match baseline, scoring, truth labelling and register checks). CI runs the tests and the historical-figures pipeline.
 
 ## Linking charities to Companies House
 
@@ -118,11 +121,32 @@ share a company, and both halves search the same companies.
    Missing comparisons contribute no evidence. A review of A showed some unrelated
    trading and registered names, so I did not add organisation-specific aliases.
 4. Choose the threshold with the highest top-match F1 on A (0.50). Commit
-   `240e55d` freezes the model and threshold before a single scoring run on B.
-   All rows below use those same B scores. Pair counts every accepted candidate.
+   `240e55d` freezes the model and threshold before the original test. **B was evaluated twice.**
+   The first run saved aggregates. A replay of the unchanged model recovered the errors
+   and reproduced both counts at 0.50. The original threshold sweep is unchanged.
+   Pair counts every accepted candidate.
    Top keeps the highest score per record, breaking ties by company number.
 
 ### Held-out results
+
+Exact cleaned name found **89.49%** of true links against **76.98%** for Splink pairs.
+It had the highest F1. Splink returned 98 wrong pairs against 473 for name alone,
+but also found 1,947 fewer correct pairs. Adding postcode to the exact baseline
+gave similar precision to Splink and missed another 674 true links.
+
+| Method | Precision | Recall | Recall with active target | F1 |
+|---|---:|---:|---:|---:|
+| Exact cleaned name | 96.71% | 89.49% | 95.53% | 0.9296 |
+| Exact cleaned name and postcode | 99.29% | 72.64% | 77.54% | 0.8390 |
+| Splink pairs at 0.50 | 99.19% | 76.98% | 82.17% | 0.8668 |
+| Splink top at 0.50 | 99.31% | 76.76% | 81.94% | 0.8659 |
+
+Both untuned baselines search all active companies and count every exact pair.
+Missing fields cannot match. Compare them with the pair row. Overall recall uses
+15,553 charity records. Active-target recall uses 14,570, giving 11,972 / 14,570
+for Splink pairs. [Comparison counts and scores](results/registers/comparison.csv).
+
+#### Original threshold sweep
 
 | Method | Threshold | Predicted | Correct | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -150,6 +174,23 @@ Precision here measures agreement with that field. These results may not transfe
 to charities without a company number. The scores use discrete comparison levels,
 so several thresholds return the same predictions.
 
+### Review of all 83 wrong top matches
+
+All 83 selected companies had the charity's exact cleaned name. In 67 cases the postcode also matched.
+For 43, the recorded company number was absent from the active list.
+For 34, two companies shared that cleaned name. The recorded company also passed the threshold in 33.
+For the remaining six, the recorded company had a different cleaned name.
+These are disagreements with the register. The fields alone cannot establish whether a number is stale.
+
+### Adding an exact-name block on A
+
+After seeing the original results, I added an alternative that also admits exact cleaned
+names across postcodes, including missing postcodes. On A this added 2,441 candidates
+and recovered 1,990 true links before scoring. Blocking recall rose from **80.15% to
+92.91%**. After refitting on A, top-match recall at 0.50 rose from 76.44% to 87.62%,
+while precision fell from 99.41% to 96.95%. These are [development results](results/registers/A_name.csv).
+The revised model has not been scored on B. A later register release can test it over time.
+
 ### Reproduce
 
 Download the charity text ZIP from the [Charity Commission](https://register-of-charities.charitycommission.gov.uk/register/full-register-download)
@@ -165,6 +206,10 @@ $env:PYTHONPATH = "src"
 python -m rlink_registers.prepare
 python -m rlink_registers.pipeline A
 python -m rlink_registers.pipeline B
+# Optional frozen replay for the comparison and local error review
+python -m rlink_registers.audit
+# Separate development files, leaving the frozen results intact
+python -m rlink_registers.pipeline A --name-block
 ```
 
 [Development metrics](results/registers/A.csv) and [held-out metrics](results/registers/B.csv)
